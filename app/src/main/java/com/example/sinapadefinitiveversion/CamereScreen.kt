@@ -23,11 +23,21 @@ fun CameraScreen() {
     val context = LocalContext.current
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
 
-    // Launcher para capturar la foto (devuelve un Bitmap miniatura)
+    // --- NUEVO: Estado para guardar el texto que lea la IA ---
+    var textoExtraido by remember { mutableStateOf("Toma una foto para analizar") }
+
+    // Launcher para capturar la foto
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicturePreview()
     ) { newBitmap ->
-        bitmap = newBitmap
+        if (newBitmap != null) {
+            bitmap = newBitmap
+
+            // --- NUEVO: Llamamos al analizador aquí mismo ---
+            LabAnalyzer.analizarImagen(newBitmap) { resultado ->
+                textoExtraido = resultado // Actualiza la pantalla con el texto leído
+            }
+        }
     }
 
     // Launcher para solicitar el permiso de cámara
@@ -36,17 +46,17 @@ fun CameraScreen() {
     ) { isGranted ->
         if (isGranted) {
             cameraLauncher.launch()
-        } else {
-            // Aquí podrías mostrar un mensaje de que el permiso fue denegado
         }
     }
 
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp), // Añadí un poco de padding
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // Mostrar la foto si ya se tomó una
+        // Mostrar la foto capturada
         bitmap?.let {
             Image(
                 bitmap = it.asImageBitmap(),
@@ -54,6 +64,14 @@ fun CameraScreen() {
                 modifier = Modifier.size(300.dp)
             )
         }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // --- NUEVO: Mostramos el texto extraído debajo de la foto ---
+        Text(
+            text = "Datos detectados:\n$textoExtraido",
+            modifier = Modifier.padding(10.dp)
+        )
 
         Spacer(modifier = Modifier.height(20.dp))
 
