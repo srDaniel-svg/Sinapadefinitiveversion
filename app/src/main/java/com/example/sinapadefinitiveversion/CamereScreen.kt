@@ -118,18 +118,17 @@ fun CameraScreen(onIrAHistorial: () -> Unit) {
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Image(
                             painter = painterResource(id = R.drawable.logo_sinapa),
-                            contentDescription = null,
-                            modifier = Modifier.size(32.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            "SINAPA",
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = 2.sp,
-                            color = MaterialTheme.colorScheme.primary
+                            contentDescription = "Sinapa Logo",
+                            modifier = Modifier
+                                .height(40.dp) // Aumentamos altura para que se lea el eslogan
+                                .padding(vertical = 4.dp),
+                            contentScale = ContentScale.Fit
                         )
                     }
                 },
@@ -330,9 +329,39 @@ fun InfoCard(title: String, description: String) {
 // ─────────────────────────────────────────────────────────────────────────────
 // Card con los campos del análisis bien formateados
 // ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// Lógica Agronómica de Interpretación
+// ─────────────────────────────────────────────────────────────────────────────
+data class Interpretacion(val nivel: String, val color: Color, val recomendacion: String)
+
+fun interpretarParametro(label: String, valor: Double?): Interpretacion {
+    if (valor == null) return Interpretacion("—", Color.Gray, "")
+    
+    return when (label) {
+        "pH" -> when {
+            valor < 5.5 -> Interpretacion("Muy Ácido", Color(0xFFD32F2F), "Se recomienda aplicación de enmienda calcárea para subir el pH.")
+            valor < 6.5 -> Interpretacion("Moderadamente Ácido", Color(0xFFFBC02D), "Ideal para la mayoría de cultivos, monitorear acidez.")
+            valor <= 7.5 -> Interpretacion("Neutral", Color(0xFF388E3C), "Suelo en estado óptimo de equilibrio químico.")
+            else -> Interpretacion("Alcalino", Color(0xFF1976D2), "Suelo alcalino. Considerar aplicación de azufre elemental.")
+        }
+        "M. Orgánica" -> when {
+            valor < 2.0 -> Interpretacion("Bajo", Color(0xFFD32F2F), "Baja fertilidad. Incorporar abonos orgánicos o compost.")
+            valor <= 4.0 -> Interpretacion("Medio", Color(0xFFFBC02D), "Nivel aceptable, mantener rotación de cultivos.")
+            else -> Interpretacion("Alto", Color(0xFF388E3C), "Excelente contenido de materia orgánica.")
+        }
+        "Fósforo (P)" -> when {
+            valor < 15.0 -> Interpretacion("Bajo", Color(0xFFD32F2F), "Deficiencia crítica. Aplicar fertilizantes fosfatados (DAP/Superfosfato).")
+            valor <= 30.0 -> Interpretacion("Medio", Color(0xFFFBC02D), "Nivel moderado, aplicar dosis de mantenimiento.")
+            else -> Interpretacion("Alto", Color(0xFF388E3C), "Suficiente fósforo disponible.")
+        }
+        else -> Interpretacion("Normal", Color(0xFF388E3C), "")
+    }
+}
+
 @Composable
 fun ResultadoCard(resultado: AnalisisResult) {
     val d = resultado.datos
+    val context = LocalContext.current
 
     Card(
         modifier = Modifier
@@ -343,98 +372,96 @@ fun ResultadoCard(resultado: AnalisisResult) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            // Header del Reporte
+            // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text(
-                        text = "REPORTE DE SUELO",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "ID: ${resultado.analisisId.take(8).uppercase()}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray
-                    )
+                    Text("REPORTE TÉCNICO", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text("Modelo: FERTILAB v1.0", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
                 }
-                
-                Surface(
-                    color = if (resultado.status == "ok") Color(0xFFE8F5E9) else Color(0xFFFFF3E0),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text(
-                        text = resultado.status.uppercase(),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (resultado.status == "ok") Color(0xFF2E7D32) else Color(0xFFE65100),
-                        fontWeight = FontWeight.Bold
-                    )
+                IconButton(onClick = { /* Lógica de PDF aquí */ }) {
+                    Icon(Icons.Default.Science, contentDescription = "PDF", tint = MaterialTheme.colorScheme.primary)
                 }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // ── Metadatos ────────────────────────────────────────────────────
-            Row(modifier = Modifier.fillMaxWidth()) {
-                InfoColumn(Modifier.weight(1f), "Laboratorio", d.laboratorio ?: "No detectado")
-                InfoColumn(Modifier.weight(1f), "Muestra", d.numeroMuestra ?: "—")
-                InfoColumn(Modifier.weight(1f), "Fecha", d.fechaAnalisis ?: "—")
+            // Datos del Solicitante (Simulado del modelo)
+            Row(modifier = Modifier.fillMaxWidth().background(AgroGreenLight.copy(alpha = 0.3f), RoundedCornerShape(8.dp)).padding(12.dp)) {
+                Column {
+                    Text("Solicitante: Usuario Demo", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text("Laboratorio: ${d.laboratorio ?: "No detectado"}", style = MaterialTheme.typography.bodySmall)
+                }
             }
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp), thickness = 0.5.dp)
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // ── Parámetros Químicos ──────────────────────────────────────────
-            Text(
-                "PARÁMETROS QUÍMICOS",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = Color.Gray,
-                modifier = Modifier.padding(bottom = 12.dp)
-            )
-
-            // Grid de parámetros (2 columnas)
+            // Parámetros con Interpretación
             val params = listOf(
-                Triple("pH", d.ph?.formatear(), ""),
-                Triple("M. Orgánica", d.materiaOrganica?.formatear(), "%"),
-                Triple("Nitrógeno (N)", d.nitrogeno?.formatear(), "ppm"),
-                Triple("Fósforo (P)", d.fosforo?.formatear(), "ppm"),
-                Triple("Potasio (K)", d.potasio?.formatear(), "ppm"),
-                Triple("Conductividad", d.conductividadElectrica?.formatear(), "dS/m"),
-                Triple("Calcio (Ca)", d.calcio?.formatear(), "meq/100g"),
-                Triple("Magnesio (Mg)", d.magnesio?.formatear(), "meq/100g"),
-                Triple("Sodio (Na)", d.sodio?.formatear(), "meq/100g"),
-                Triple("C.I.C.", d.cic?.formatear(), "meq/100g")
+                Triple("pH", d.ph, ""),
+                Triple("M. Orgánica", d.materiaOrganica, "%"),
+                Triple("Nitrógeno (N)", d.nitrogeno, "ppm"),
+                Triple("Fósforo (P)", d.fosforo, "ppm"),
+                Triple("Potasio (K)", d.potasio, "ppm")
             )
 
-            params.chunked(2).forEach { rowParams ->
-                Row(Modifier.fillMaxWidth()) {
-                    rowParams.forEach { (label, valor, unit) ->
-                        ParamGridItem(Modifier.weight(1f), label, valor, unit)
+            params.forEach { (label, valor, unit) ->
+                val inter = interpretarParametro(label, valor)
+                Column(Modifier.padding(vertical = 4.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(label, fontWeight = FontWeight.Medium)
+                        Text(if (valor != null) "$valor $unit" else "—", fontWeight = FontWeight.Bold)
+                    }
+                    if (valor != null) {
+                        Text(
+                            text = inter.nivel,
+                            color = inter.color,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Black,
+                            modifier = Modifier.align(Alignment.End)
+                        )
+                    }
+                    HorizontalDivider(thickness = 0.5.dp, color = Color.LightGray.copy(alpha = 0.3f))
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // SECCIÓN DE RECOMENDACIONES (Lo que pediste)
+            Text(
+                "RECOMENDACIONES TÉCNICAS",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+            
+            val recomendaciones = params.map { interpretarParametro(it.first, it.second).recomendacion }.filter { it.isNotEmpty() }
+            
+            if (recomendaciones.isEmpty()) {
+                Text("No se requieren acciones correctivas inmediatas.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+            } else {
+                recomendaciones.forEach { rec ->
+                    Row(Modifier.padding(vertical = 4.dp)) {
+                        Text("• ", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text(rec, style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                Spacer(Modifier.height(8.dp))
             }
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp), thickness = 0.5.dp)
+            Spacer(modifier = Modifier.height(20.dp))
 
-            // ── Parámetros Físicos ───────────────────────────────────────────
-            SectionTitle("Parámetros Físicos")
-            CampoFila("Textura", d.textura)
-            
-            Spacer(Modifier.height(12.dp))
-            
-            // Botón de compartir o guardar (Placeholder UI)
-            OutlinedButton(
-                onClick = { /* Implementar exportar PDF o compartir */ },
+            Button(
+                onClick = { /* Generar PDF */ },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
-                Text("Exportar Informe Completo")
+                Icon(Icons.Default.History, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("DESCARGAR INFORME (PDF)")
             }
         }
     }
