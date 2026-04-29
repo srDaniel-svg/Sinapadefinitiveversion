@@ -4,15 +4,27 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.sinapadefinitiveversion.ui.theme.AgroGreenLight
+import com.example.sinapadefinitiveversion.ui.theme.AgroGreenPrimary
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Estados
@@ -26,6 +38,7 @@ sealed class HistorialUiState {
 // ─────────────────────────────────────────────────────────────────────────────
 // Pantalla principal
 // ─────────────────────────────────────────────────────────────────────────────
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistorialScreen(
     userId: String,
@@ -47,76 +60,101 @@ fun HistorialScreen(
             }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-        // Header
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TextButton(onClick = onVolver) {
-                Text("← Volver")
-            }
-            Text(
-                text = "Historial",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 8.dp)
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Historial de Análisis", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onVolver) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Volver")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { /* Implementar búsqueda */ }) {
+                        Icon(Icons.Default.Search, contentDescription = "Buscar")
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
             )
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // Contenido según estado
-        when (val state = uiState) {
-            is HistorialUiState.Cargando -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator()
-                }
-            }
-
-            is HistorialUiState.Error -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "⚠️ ${state.mensaje}",
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
-
-            is HistorialUiState.Exito -> {
-                if (state.analisis.isEmpty()) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "Aún no tienes análisis guardados",
-                            color = Color.Gray
+    ) { padding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.surface,
+                            AgroGreenLight.copy(alpha = 0.2f)
                         )
-                    }
-                } else {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    )
+                )
+        ) {
+            when (val state = uiState) {
+                is HistorialUiState.Cargando -> {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                }
+
+                is HistorialUiState.Error -> {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center).padding(32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        items(state.analisis) { analisis ->
-                            HistorialItem(analisis = analisis)
+                        Text("⚠️", fontSize = 48.sp)
+                        Spacer(Modifier.height(16.dp))
+                        Text(state.mensaje, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.error)
+                        Button(onClick = { /* Reintentar logic */ }, Modifier.padding(top = 16.dp)) {
+                            Text("Reintentar")
+                        }
+                    }
+                }
+
+                is HistorialUiState.Exito -> {
+                    if (state.analisis.isEmpty()) {
+                        EmptyHistorialState()
+                    } else {
+                        LazyColumn(
+                            contentPadding = PaddingValues(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items(state.analisis) { analisis ->
+                                HistorialItem(analisis = analisis)
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+fun EmptyHistorialState() {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            Icons.Default.CalendarMonth, 
+            contentDescription = null, 
+            modifier = Modifier.size(80.dp),
+            tint = Color.Gray.copy(alpha = 0.3f)
+        )
+        Spacer(Modifier.height(16.dp))
+        Text(
+            "No hay registros",
+            style = MaterialTheme.typography.titleLarge,
+            color = Color.Gray
+        )
+        Text(
+            "Tus análisis aparecerán aquí una vez procesados",
+            textAlign = TextAlign.Center,
+            color = Color.Gray.copy(alpha = 0.7f)
+        )
     }
 }
 
@@ -126,57 +164,86 @@ fun HistorialScreen(
 @Composable
 private fun HistorialItem(analisis: AnalisisResult) {
     val d = analisis.datos
-    val estadoColor = if (analisis.status == "ok") Color(0xFF2E7D32) else Color(0xFFF57C00)
-
+    val esExitoso = analisis.status == "ok"
+    
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        elevation = CardDefaults.cardElevation(2.dp)
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(4.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-
-            // Header del item
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = d.laboratorio ?: "Sin laboratorio",
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp
-                )
-                Text(
-                    text = analisis.status.uppercase(),
-                    color = estadoColor,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            // Fecha y muestra
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = d.fechaAnalisis ?: "—",
-                    color = Color.Gray,
-                    fontSize = 12.sp
-                )
-                d.numeroMuestra?.let {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(if (esExitoso) AgroGreenLight else Color(0xFFFFEBEE)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            if (esExitoso) Icons.Default.Science else Icons.Default.Science,
+                            contentDescription = null,
+                            tint = if (esExitoso) AgroGreenPrimary else Color.Red,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = d.laboratorio ?: "Laboratorio Desconocido",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.LocationOn, null, tint = Color.Gray, modifier = Modifier.size(12.dp))
+                            Text(
+                                text = "Muestra: ${d.numeroMuestra ?: "—"}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.Gray
+                            )
+                        }
+                    }
+                }
+                
+                Surface(
+                    color = if (esExitoso) AgroGreenPrimary.copy(alpha = 0.1f) else Color.Red.copy(alpha = 0.1f),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
                     Text(
-                        text = "N° $it",
-                        color = Color.Gray,
-                        fontSize = 12.sp
+                        text = if (esExitoso) "COMPLETO" else "ERROR",
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (esExitoso) AgroGreenPrimary else Color.Red,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            HorizontalDivider(thickness = 0.5.dp, color = Color.LightGray.copy(alpha = 0.5f))
+            
+            Spacer(modifier = Modifier.height(12.dp))
 
-            // Resumen rápido de parámetros clave
-            ResumenParametros(d)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ResumenParametros(d)
+                
+                Text(
+                    text = d.fechaAnalisis ?: "",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.Gray
+                )
+            }
         }
     }
 }
